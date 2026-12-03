@@ -1,2 +1,2 @@
-# NIO – Beyond the Visible
-Installierbarer visueller KI-Begleiter. V2.6 – Veröffentlichung in Vorbereitung.
+# NIO V2.6
+GitHub Pages: separates öffentliches Repository nio erstellen, alle Dateien im Hauptverzeichnis hochladen, Settings > Pages > Deploy from a branch > main / (root) > Save. HTTPS-Adresse in Chrome öffnen, installieren. Keine API-Schlüssel oder persönlichen Daten hochladen. Sprachfunktionen browserabhängig; lokale Beispielantworten, keine direkte KI-Anbindung. Erinnerungen bleiben im jeweiligen Browserprofil; alte lokale HTML-Daten werden nicht automatisch übertragen.
