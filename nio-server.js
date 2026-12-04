@@ -11,7 +11,7 @@ const path = require('path');
 const PORT = Number(process.env.NIO_PORT) || 8770;
 const OLLAMA = { host: '127.0.0.1', port: 11434 };
 // Bevorzugt das Modell ohne Denkmodus; sonst qwen3:4b (Denkteil wird abgeschnitten)
-const MODELLE = (process.env.NIO_MODELL ? [process.env.NIO_MODELL] : []).concat(['qwen3:4b-instruct-2507', 'qwen3:4b']);
+const MODELLE = (process.env.NIO_MODELL ? [process.env.NIO_MODELL] : []).concat(['qwen3:4b-instruct', 'qwen3:4b-instruct-2507', 'qwen3:4b']);
 const VERLAUF_MAX = 12;          // letzte Nachrichten, die Nio mitbekommt
 const ZEIT_MAX_MS = 180000;      // CPU-Antworten koennen dauern
 const DIR = __dirname;
