@@ -39,6 +39,8 @@ Stand: 04.12.2026 · Android-Anbindung zurückgestellt.
 
 ## Gut zu wissen
 
+- **Modell (V3.0.1):** `qwen3:4b` ist auf manchen PCs die „Thinking“-Fassung, die trotz `think:false` immer erst einen Gedankengang schreibt. Gemessen am 04.12.2026: 1.148 Token, 78 s. Der Nio-Server schneidet diesen Denkteil ab. Schneller ist `ollama pull qwen3:4b-instruct-2507`: Diese Fassung denkt nie, und Nio nimmt sie automatisch, sobald sie installiert ist. Ein anderes Modell lässt sich mit der Umgebungsvariable `NIO_MODELL` erzwingen.
+
 - **Spracherkennung:** 🎙 nutzt die Erkennung von Edge (Online-Dienst von Microsoft). Wer das nicht will, tippt einfach. Eine vollständig lokale Erkennung (z. B. Whisper) wäre ein späterer Schritt.
 - **Sprachausgabe:** Es wird eine deutsche Windows-Stimme genutzt. Sie läuft lokal, braucht keinen Schlüssel und verursacht keine Kosten.
 - **Persönlichkeit ändern:** `nio-persona.md` mit dem Editor bearbeiten, dann Nio neu laden (F5). Den Server muss man dafür nicht neu starten.

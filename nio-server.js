@@ -10,7 +10,8 @@ const path = require('path');
 
 const PORT = Number(process.env.NIO_PORT) || 8770;
 const OLLAMA = { host: '127.0.0.1', port: 11434 };
-const MODELL = 'qwen3:4b';
+// Bevorzugt das Modell ohne Denkmodus; sonst qwen3:4b (Denkteil wird abgeschnitten)
+const MODELLE = (process.env.NIO_MODELL ? [process.env.NIO_MODELL] : []).concat(['qwen3:4b-instruct-2507', 'qwen3:4b']);
 const VERLAUF_MAX = 12;          // letzte Nachrichten, die Nio mitbekommt
 const ZEIT_MAX_MS = 180000;      // CPU-Antworten koennen dauern
 const DIR = __dirname;
@@ -70,10 +71,18 @@ function bodyLesen(req, max = 200000) {
 }
 
 function sauber(text) {
-  return String(text || '')
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/<\/?think>/gi, '')
-    .trim();
+  let t = String(text || '');
+  // Denkteil entfernen – auch wenn nur das schliessende </think> kommt
+  const ende = t.toLowerCase().lastIndexOf('</think>');
+  if (ende >= 0) t = t.slice(ende + 8);
+  return t.replace(/<\/?think>/gi, '').trim();
+}
+
+async function modellWaehlen() {
+  const r = await ollama('GET', '/api/tags', null, 4000);
+  const namen = (r.json && Array.isArray(r.json.models)) ? r.json.models.map((m) => m.name) : [];
+  const da = (n) => namen.includes(n) || namen.includes(n + ':latest');
+  return MODELLE.find(da) || null;
 }
 
 function nachrichtenPruefen(liste) {
@@ -86,11 +95,10 @@ function nachrichtenPruefen(liste) {
 
 async function status(res) {
   try {
-    const r = await ollama('GET', '/api/tags', null, 4000);
-    const namen = (r.json && Array.isArray(r.json.models)) ? r.json.models.map((m) => m.name) : [];
-    senden(res, 200, { ollama: true, modell: MODELL, modellDa: namen.includes(MODELL) });
+    const m = await modellWaehlen();
+    senden(res, 200, { ollama: true, modell: m || MODELLE[MODELLE.length - 1], modellDa: !!m });
   } catch {
-    senden(res, 200, { ollama: false, modell: MODELL, modellDa: false });
+    senden(res, 200, { ollama: false, modell: MODELLE[MODELLE.length - 1], modellDa: false });
   }
 }
 
@@ -110,13 +118,18 @@ async function chat(req, res) {
   const jetzt = new Date();
   system += `\n\nHeute ist ${jetzt.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, ${jetzt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr.`;
 
+  let MODELL;
+  try { MODELL = await modellWaehlen(); } catch { return senden(res, 503, { fehler: 'Keine Verbindung zu Ollama.' }); }
+  if (!MODELL) return senden(res, 502, { fehler: 'Kein passendes Modell in Ollama gefunden (qwen3:4b).' });
+  const denktImmer = !/instruct/i.test(MODELL);
+
   try {
     const r = await ollama('POST', '/api/chat', {
       model: MODELL,
       stream: false,
       think: false,
       keep_alive: '30m',
-      options: { temperature: 0.7, num_ctx: 4096 },
+      options: denktImmer ? { temperature: 0.7, num_ctx: 4096 } : { temperature: 0.7, num_ctx: 4096, num_predict: 400 },
       messages: [{ role: 'system', content: system }, ...verlauf]
     }, ZEIT_MAX_MS);
 
@@ -167,6 +180,6 @@ server.on('error', (e) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`NIO V3.0 laeuft lokal: http://localhost:${PORT}  (Ollama ${OLLAMA.host}:${OLLAMA.port}, Modell ${MODELL})`);
+  console.log(`NIO V3.0 laeuft lokal: http://localhost:${PORT}  (Ollama ${OLLAMA.host}:${OLLAMA.port}, Modell: ${MODELLE.join(' oder ')})`);
   console.log('Dieses Fenster offen lassen. Beenden: Fenster schliessen oder Nio-Beenden.bat');
 });
