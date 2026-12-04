@@ -44,4 +44,4 @@ Stand: 04.12.2026 · Android-Anbindung zurückgestellt.
 - **Persönlichkeit ändern:** `nio-persona.md` mit dem Editor bearbeiten, dann Nio neu laden (F5). Den Server muss man dafür nicht neu starten.
 - **Netzwerk:** Die Umgebungsvariable `OLLAMA_HOST` nicht setzen. Der Starter warnt, falls sie auf `0.0.0.0` steht.
 - **GitHub-Pages-Fassung** (heikozog.github.io/nio): Sie hat keine KI und zeigt einen ehrlichen Hinweis, dass Nio am PC gestartet werden muss.
-- **Sicherung V2.7.1:** Ordner `versionen/V2.7.1/` und Git-Tag `v2.7.1`.
+- **Sicherung V2.7.1:** Ordner `versionen/V2.7.1/`.
