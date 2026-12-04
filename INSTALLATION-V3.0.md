@@ -37,6 +37,11 @@ Stand: 04.12.2026 · Android-Anbindung zurückgestellt.
 7. **PC – Verknüpfung:** Rechtsklick auf `Nio-Starten.bat` → **Weitere Optionen anzeigen** → **Senden an** → **Desktop (Verknüpfung erstellen)**.
 8. **Beenden:** Nio-Fenster schließen und `Nio-Beenden.bat` ausführen (stoppt nur den Nio-Server, Ollama läuft weiter).
 
+## Ergänzungen V3.0.3
+
+- **Stimme Florian:** Der Nio-Server nutzt den vorhandenen Azure-Zugang des DesktopKumpels. Er sucht `geheim.json` zuerst in `C:\Tools\NIO`, dann unter `C:\Tools\DesktopKumpel\…\App`. Der Schlüssel bleibt im Server-Prozess, der Browser bekommt nur die fertige Tonspur. Kostenlos im Tarif F0, läuft aber über die Microsoft-Cloud (Entscheidung Heiko, 04.12.2026). Ohne Zugang oder bei einem Fehler spricht Nio automatisch mit der Windows-Stimme. Die Statuszeile zeigt, welche Stimme aktiv ist.
+- **Installierte App:** Die Edge-App öffnet `http://localhost:8770` und braucht dafür den laufenden Nio-Server. `Nio-Autostart-ein.bat` startet ihn unsichtbar bei jeder Anmeldung, `Nio-Autostart-aus.bat` nimmt das wieder heraus.
+
 ## Gut zu wissen
 
 - **Modell (V3.0.2):** `qwen3:4b` ist auf manchen PCs die „Thinking“-Fassung, die trotz `think:false` immer erst einen Gedankengang schreibt. Gemessen am 04.12.2026: 1.148 Token, 78 s. Der Nio-Server schneidet diesen Denkteil ab. Schneller ist `ollama pull qwen3:4b-instruct`: Diese Fassung denkt nie, und Nio nimmt sie automatisch, sobald sie installiert ist. Ein anderes Modell lässt sich mit der Umgebungsvariable `NIO_MODELL` erzwingen.

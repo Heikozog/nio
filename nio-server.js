@@ -28,6 +28,89 @@ const DATEIEN = {
 
 const ERLAUBTE_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
+// ---- Stimme: Azure-Zugang des DesktopKumpels mitnutzen (Schluessel bleibt in diesem Prozess) ----
+function geheimFinden() {
+  const kandidaten = [];
+  if (process.env.NIO_GEHEIM) kandidaten.push(process.env.NIO_GEHEIM);
+  kandidaten.push(path.join(DIR, 'geheim.json'));
+  const kumpel = 'C:\\Tools\\DesktopKumpel';
+  kandidaten.push(path.join(kumpel, 'App', 'geheim.json'));
+  // Kumpel ggf. in Unterordner entpackt: bis 3 Ebenen tief nach App\geheim.json suchen
+  (function suche(ordner, tiefe) {
+    if (tiefe > 3) return;
+    let eintraege = [];
+    try { eintraege = fs.readdirSync(ordner, { withFileTypes: true }); } catch { return; }
+    for (const e of eintraege) {
+      if (!e.isDirectory() || e.name === 'node_modules' || e.name.startsWith('.')) continue;
+      const voll = path.join(ordner, e.name);
+      if (e.name === 'App') kandidaten.push(path.join(voll, 'geheim.json'));
+      suche(voll, tiefe + 1);
+    }
+  })(kumpel, 0);
+  for (const k of kandidaten) {
+    try {
+      const j = JSON.parse(fs.readFileSync(k, 'utf8'));
+      if (j && j.azureSchluessel) return j;
+    } catch { /* naechster Kandidat */ }
+  }
+  return null;
+}
+
+function tempoText(t) {
+  if (t === undefined || t === null || t === '') return '';
+  const n = Number(t);
+  if (Number.isFinite(n) && n > 0) { const p = Math.round((n - 1) * 100); return (p >= 0 ? '+' : '') + p + '%'; }
+  const s = String(t).trim();
+  return /^[+-]?\d+(\.\d+)?%$|^(x-slow|slow|medium|fast|x-fast|default)$/i.test(s) ? s : '';
+}
+
+function xml(s) { return String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c])); }
+
+function stimmeInfo() {
+  const g = geheimFinden();
+  if (!g) return null;
+  const voice = String(g.azureStimme || 'de-DE-ConradNeural');
+  const kurz = (voice.match(/^[a-z]{2}-[A-Z]{2}-([A-Za-z]+?)(Multilingual)?Neural$/) || [null, voice])[1];
+  return { name: kurz + ' (Azure)' };
+}
+
+async function azure(g, voice, text) {
+  const tempo = tempoText(g.azureTempo);
+  const lang = (voice.match(/^[a-z]{2}-[A-Z]{2}/) || ['de-DE'])[0];
+  const inhalt = tempo ? `<prosody rate="${xml(tempo)}">${xml(text)}</prosody>` : xml(text);
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${lang}"><voice name="${xml(voice)}">${inhalt}</voice></speak>`;
+  return fetch('https://' + encodeURIComponent(String(g.azureRegion || 'westeurope')) + '.tts.speech.microsoft.com/cognitiveservices/v1', {
+    method: 'POST',
+    headers: {
+      'Ocp-Apim-Subscription-Key': String(g.azureSchluessel),
+      'Content-Type': 'application/ssml+xml',
+      'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+      'User-Agent': 'NIO'
+    },
+    body: ssml,
+    signal: AbortSignal.timeout(20000)
+  });
+}
+
+async function sprechen(req, res) {
+  let text = '';
+  try { text = String(JSON.parse(await bodyLesen(req, 20000)).text || '').trim().slice(0, 2500); }
+  catch { return senden(res, 400, { fehler: 'Ungültige Anfrage.' }); }
+  if (!text) return senden(res, 400, { fehler: 'Kein Text.' });
+  const g = geheimFinden();
+  if (!g || typeof fetch !== 'function') return senden(res, 404, { fehler: 'Keine Azure-Stimme eingerichtet.' });
+  try {
+    let r = await azure(g, String(g.azureStimme || 'de-DE-ConradNeural'), text);
+    if (!r.ok && g.azureStimmeErsatz) r = await azure(g, String(g.azureStimmeErsatz), text);
+    if (!r.ok) return senden(res, 502, { fehler: 'Azure-Stimme meldet HTTP ' + r.status });
+    const mp3 = Buffer.from(await r.arrayBuffer());
+    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store', 'Content-Length': mp3.length });
+    res.end(mp3);
+  } catch {
+    senden(res, 503, { fehler: 'Azure-Stimme nicht erreichbar.' });
+  }
+}
+
 function persona() {
   try { return fs.readFileSync(path.join(DIR, 'nio-persona.md'), 'utf8').trim(); }
   catch { return 'Du bist Nio, ein ruhiger, neugieriger Sternenbegleiter. Antworte auf Deutsch.'; }
@@ -96,9 +179,9 @@ function nachrichtenPruefen(liste) {
 async function status(res) {
   try {
     const m = await modellWaehlen();
-    senden(res, 200, { ollama: true, modell: m || MODELLE[MODELLE.length - 1], modellDa: !!m });
+    senden(res, 200, { ollama: true, modell: m || MODELLE[MODELLE.length - 1], modellDa: !!m, stimme: stimmeInfo() });
   } catch {
-    senden(res, 200, { ollama: false, modell: MODELLE[MODELLE.length - 1], modellDa: false });
+    senden(res, 200, { ollama: false, modell: MODELLE[MODELLE.length - 1], modellDa: false, stimme: stimmeInfo() });
   }
 }
 
@@ -155,13 +238,13 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
 
   if (url.pathname === '/api/status' && req.method === 'GET') return status(res);
-  if (url.pathname === '/api/chat') {
+  if (url.pathname === '/api/chat' || url.pathname === '/api/sprechen') {
     if (req.method !== 'POST') { res.writeHead(405); return res.end(); }
     const herkunft = req.headers.origin;
     if (herkunft && !['http://localhost:' + PORT, 'http://127.0.0.1:' + PORT].includes(herkunft)) {
       res.writeHead(403); return res.end('Fremde Herkunft.');
     }
-    return chat(req, res);
+    return url.pathname === '/api/chat' ? chat(req, res) : sprechen(req, res);
   }
 
   const eintrag = DATEIEN[url.pathname];
