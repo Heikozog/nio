@@ -1,6 +1,9 @@
-# NIO V3.0 – Beyond the Visible
-Sternenbegleiter mit freier, **lokaler** KI (Ollama, qwen3:4b) unter Windows 11. Installation und Funktionskette: `INSTALLATION-V3.0.md`. Start: `Nio-Starten.bat`.
+# NIO V3.1 – Beyond the Visible
 
-Keine API-Schlüssel, keine Cloud-KI, keine Abos. Der Nio-Server (`nio-server.js`) läuft nur auf 127.0.0.1:8770, Ollama bleibt auf 127.0.0.1:11434. Nios Persönlichkeit steht in `nio-persona.md`. Gesprächsverlauf und Erinnerungssterne bleiben im Browser dieses PCs.
+Separater Windows-11-Entwicklungsstand auf Basis von **V3.0.3** (`93b1517`). Der lokale Chat läuft wie bisher über Ollama. NIO speichert Erinnerungssterne und Gesprächsverläufe lokal und gleicht sie über den vorhandenen **privaten** OneDrive-Ordner zwischen zwei PCs ab.
 
-GitHub Pages (öffentlich) zeigt Nio ohne KI-Verbindung mit Hinweis. Keine API-Schlüssel oder persönlichen Daten hochladen. Vorgängerversion: `versionen/V2.7.1/`.
+- [Windows-Installationsskript](Nio-V3.1-Installieren.cmd)
+- [Installation, Migration und Wiederherstellung](INSTALLATION-V3.1.md)
+- [Prüfprotokoll](TESTS-V3.1.md)
+- `npm`-Installation für NIO selbst ist nicht nötig. Journallogik prüfen: `node --test test/sync.test.js`.
+- Nur das geprüfte, eigenständige Windows-Installationsskript ausführen. Keine Veröffentlichung des Entwicklungszweigs über GitHub Pages. Keine persönlichen Daten, Schlüssel oder Sicherungen in Git speichern.

@@ -1,4 +1,4 @@
-// NIO V3.0 – lokaler Server fuer Windows (nur dieser PC)
+// NIO V3.1 – lokaler Server fuer Windows (nur dieser PC)
 // Liefert Nio unter http://localhost:8770 aus und reicht Fragen an Ollama weiter.
 // Bindet ausschliesslich an 127.0.0.1 – nichts wird im Netzwerk freigegeben.
 // Keine Zusatzpakete, kein API-Schluessel, keine Cloud.
@@ -7,6 +7,9 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { createStore } = require('./nio-sync');
+const VERSION = '3.1.0';
+let syncStore;
 
 const PORT = Number(process.env.NIO_PORT) || 8770;
 const OLLAMA = { host: '127.0.0.1', port: 11434 };
@@ -23,7 +26,8 @@ const DATEIEN = {
   '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
-  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8']
+  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
+  '/nio-sync-client.js': ['nio-sync-client.js', 'text/javascript; charset=utf-8']
 };
 
 const ERLAUBTE_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
@@ -179,9 +183,9 @@ function nachrichtenPruefen(liste) {
 async function status(res) {
   try {
     const m = await modellWaehlen();
-    senden(res, 200, { ollama: true, modell: m || MODELLE[MODELLE.length - 1], modellDa: !!m, stimme: stimmeInfo() });
+    senden(res, 200, { version: VERSION, ollama: true, modell: m || MODELLE[MODELLE.length - 1], modellDa: !!m, stimme: stimmeInfo() });
   } catch {
-    senden(res, 200, { ollama: false, modell: MODELLE[MODELLE.length - 1], modellDa: false, stimme: stimmeInfo() });
+    senden(res, 200, { version: VERSION, ollama: false, modell: MODELLE[MODELLE.length - 1], modellDa: false, stimme: stimmeInfo() });
   }
 }
 
@@ -230,6 +234,39 @@ async function chat(req, res) {
   }
 }
 
+async function syncApi(req,res) {
+  // A web page outside the local origin cannot attach this header without a CORS preflight.
+  const allowed = 'http://' + req.headers.host.toLowerCase();
+  if (req.headers['x-nio-sync'] !== '1' ||
+      (req.headers.origin && req.headers.origin !== allowed) ||
+      (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) {
+    return senden(res,403,{fehler:'Nur aus dem lokalen NIO-Fenster erreichbar.'});
+  }
+  if (req.method !== 'GET' && req.method !== 'POST') return senden(res,405,{fehler:'Methode nicht erlaubt.'});
+  if (req.method === 'POST' && (req.headers.origin !== allowed ||
+      !/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))) {
+    return senden(res,403,{fehler:'Ungültige Herkunft oder Inhalt.'});
+  }
+  try {
+    let changes;
+    if (req.method === 'POST') {
+      try { changes = JSON.parse(await bodyLesen(req,2*1024*1024)); }
+      catch { return senden(res,400,{fehler:'Ungültige Änderung.'}); }
+    }
+    syncStore ||= createStore();
+    if (req.method === 'POST') {
+      if (changes?.action==='legacy') syncStore.migrate(changes.kind,changes.entries);
+      else if (changes?.action==='edit') syncStore.apply(changes);
+      else return senden(res,400,{fehler:'Unbekannte Aktion.'});
+      return senden(res,200,{gespeichert:true});
+    }
+    return senden(res,200,syncStore.read());
+  } catch {
+    // Don't disclose filesystem locations, private data, or keys in errors.
+    return senden(res,503,{fehler:'NIO-Datenspeicher vorübergehend nicht verfügbar.'});
+  }
+}
+
 const server = http.createServer((req, res) => {
   // Schutz: nur Aufrufe ueber localhost (gegen DNS-Rebinding und fremde Seiten)
   if (!ERLAUBTE_HOSTS.has(String(req.headers.host || '').toLowerCase())) {
@@ -237,6 +274,8 @@ const server = http.createServer((req, res) => {
   }
   const url = new URL(req.url, `http://localhost:${PORT}`);
 
+  if (url.pathname === '/api/version' && req.method === 'GET') return senden(res,200,{version:VERSION});
+  if (url.pathname === '/api/sync') return syncApi(req,res);
   if (url.pathname === '/api/status' && req.method === 'GET') return status(res);
   if (url.pathname === '/api/chat' || url.pathname === '/api/sprechen') {
     if (req.method !== 'POST') { res.writeHead(405); return res.end(); }
@@ -263,6 +302,6 @@ server.on('error', (e) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`NIO V3.0 laeuft lokal: http://localhost:${PORT}  (Ollama ${OLLAMA.host}:${OLLAMA.port}, Modell: ${MODELLE.join(' oder ')})`);
+  console.log(`NIO V3.1 laeuft lokal: http://localhost:${PORT}  (Ollama ${OLLAMA.host}:${OLLAMA.port}, Modell: ${MODELLE.join(' oder ')})`);
   console.log('Dieses Fenster offen lassen. Beenden: Fenster schliessen oder Nio-Beenden.bat');
 });
