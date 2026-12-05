@@ -18,10 +18,10 @@ Nicht geprüft: ein echter Upload/Download im privaten OneDrive-Konto zwischen d
 
 ## Windows-Installationspaket
 
-Mit PowerShell 7 auf Linux geprüft: derselbe eingebettete Bootstrap wie in der CMD-Datei, alle neun Laufzeitdateien bytegenau per SHA-256, JavaScript-Syntax, Start eines isolierten NIO-Servers auf einem freien Loopback-Port, Ablehnung eines mutwillig beschädigten Pakets und der Wechsel/Rückwechsel des Versionszeigers. Bestehende Testdaten blieben unberührt. Bauen: `node installer/build-installer.cjs`; prüfen: `PWSH=/pfad/zu/pwsh node installer/test-installer.cjs`.
+Mit PowerShell 7 auf Linux geprüft: derselbe eingebettete Bootstrap wie in der CMD-Datei, alle zehn Laufzeitdateien (ab 3.1.1 mit `nio.ico`) bytegenau per SHA-256, JavaScript-Syntax, Start eines isolierten NIO-Servers auf einem freien Loopback-Port, Ablehnung eines mutwillig beschädigten Pakets und der Wechsel/Rückwechsel des Versionszeigers. Bestehende Testdaten blieben unberührt. Bauen: `node installer/build-installer.cjs`; prüfen: `PWSH=/pfad/zu/pwsh node installer/test-installer.cjs`.
 
 Nicht ausgeführt: Doppelklick im Windows-11-Explorer, Aktualisierung echter Windows-Verknüpfungen und Wechsel eines bereits laufenden NIO-Servers auf einem der beiden Ziel-PCs.
 
 Zusätzlich wurde mit isolierten Windows-Systemattrappen getestet: Versionswechsel erfolgreich; bei einem simulierten Fehler beim Anlegen der Verknüpfung wurden der alte Startzustand, die Zeiger und Verknüpfungen wiederhergestellt; ausdrücklicher Rückwechsel erfolgreich. Das ersetzt keinen Test der echten Windows-Aufrufe.
 
-SHA-256 des Windows-Skripts: `6050c78a5624f3686be60b9a10aef188df9da5c80c3a38767191d50c7f30a8de`.
+SHA-256 des Windows-Skripts (Ausgabe 3.1.1): `94c63c9c91c7890c625a19f38be73062b2408b5813ab0d2de63a0d0e57d59905`.

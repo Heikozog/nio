@@ -4,10 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
-const version = '3.1.0';
+const version = '3.1.1';
 const names = [
   'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'sw.js',
-  'nio-server.js', 'nio-persona.md', 'nio-sync.js', 'nio-sync-client.js'
+  'nio-server.js', 'nio-persona.md', 'nio-sync.js', 'nio-sync-client.js', 'nio.ico'
 ];
 const sha = value => crypto.createHash('sha256').update(value).digest('hex');
 const bundle = Object.fromEntries(names.map(name => {

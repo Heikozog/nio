@@ -8,13 +8,13 @@ $desktop=Join-Path $script:root 'Desktop.lnk'
 $startup=Join-Path $script:root 'Autostart.lnk'
 $launcher=Join-Path $script:root 'Nio-Programm.ps1'
 $previousDir=Join-Path $script:versions '3.0.4'
-$currentDir=Join-Path $script:versions '3.1.0'
+$currentDir=Join-Path $script:versions '3.1.1'
 foreach ($dir in @($previousDir,$currentDir)) {
   $null=[IO.Directory]::CreateDirectory($dir)
   New-Bundle $dir
 }
 $manifest=Join-Path $previousDir 'release.json'
-[IO.File]::WriteAllText($manifest,([IO.File]::ReadAllText($manifest).Replace('"3.1.0"','"3.0.4"')))
+[IO.File]::WriteAllText($manifest,([IO.File]::ReadAllText($manifest).Replace('"3.1.1"','"3.0.4"')))
 $previousHash=$script:bundleHash
 Save-State $script:pointer @{active='3.0.4';activeHash=$previousHash;previous='';previousHash='';legacy=''}
 [IO.File]::WriteAllText($launcher,'bisheriger Starter')
@@ -49,12 +49,12 @@ if (-not $failed -or (Read-State $script:pointer).active -ne '3.0.4' -or
     [IO.File]::ReadAllText($launcher) -ne 'bisheriger Starter' -or
     [IO.File]::ReadAllText($desktop) -ne 'bisherige Verknuepfung' -or
     [IO.File]::ReadAllText($startup) -ne 'bisheriger Autostart' -or
-    ($script:events -join '|') -ne 'stop 3.0.4|launch 3.1.0|launch 3.0.4') {
+    ($script:events -join '|') -ne 'stop 3.0.4|launch 3.1.1|launch 3.0.4') {
   throw 'Fehlerbehandlung hat alte Version oder Verknuepfungen nicht wiederhergestellt.'
 }
 $script:fault=$false
 Invoke-Switch (Read-State $script:pointer)
-if ((Read-State $script:pointer).active -ne '3.1.0' -or (Read-State $script:pointer).previous -ne '3.0.4') {
+if ((Read-State $script:pointer).active -ne '3.1.1' -or (Read-State $script:pointer).previous -ne '3.0.4') {
   throw 'Update hat keine Rueckkehrversion gespeichert.'
 }
 Invoke-Switch (Read-State $script:pointer) -rollback

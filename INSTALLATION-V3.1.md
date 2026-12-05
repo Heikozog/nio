@@ -26,3 +26,7 @@ Die lokale Kopie und bis zu 14 Tagesstände liegen standardmäßig in `%LOCALAPP
 Ein Versionswechsel erfolgt ausschließlich durch erneutes Ausführen eines ausdrücklich gewählten Installationspakets. Synchronisierte Daten dürfen keine Programmaktualisierung auslösen. Keine automatische Aktualisierung von `main`, kein Merge und kein automatischer Bezug ausführbarer Dateien.
 
 Der Doppelklick prüft Dateien und startet die neue Version zunächst isoliert. Eine vorhandene, eindeutig erkannte NIO-Installation bleibt erhalten. Der normale Installationspfad ist `%LOCALAPPDATA%\NIO\app`. In der Eingabeaufforderung prüft `Nio-V3.1-Installieren.cmd -Pruefen` das Paket ohne Installation. `Nio-V3.1-Installieren.cmd -Zurueck` aktiviert die zuvor erkannte Version, sofern vorhanden. Das schaltet Programmdateien um, nicht Gesprächs- und Erinnerungsdaten. V3.0.3 kann das neue Journal nicht lesen.
+
+## Ausgabe 3.1.1 (05.12.2026) – NIO-Symbol
+
+Die Verknüpfung „NIO starten (lokal)“ zeigte in 3.1.0 das PowerShell-Symbol, weil sie auf `powershell.exe` zeigt und kein eigenes Symbol gesetzt war. Ab 3.1.1 liegt das NIO-Symbol (`nio.ico`, aus `icon-512.png` erzeugt, 16–256 px) fest im Paket. Der Installer legt es als `%LOCALAPPDATA%\NIO\app\nio.ico` ab und setzt es für die Desktop- bzw. Startmenü-Verknüpfung und den Autostart. Auf beiden PCs einfach die neue `Nio-V3.1-Installieren.cmd` per Doppelklick ausführen; 3.1.0 bleibt als Rückkehrversion erhalten. Daten bleiben unverändert. Falls Windows noch das alte Symbol zeigt: einmal abmelden und wieder anmelden (Symbol-Cache).

@@ -8,7 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { createStore } = require('./nio-sync');
-const VERSION = '3.1.0';
+const VERSION = '3.1.1';
 let syncStore;
 
 const PORT = Number(process.env.NIO_PORT) || 8770;

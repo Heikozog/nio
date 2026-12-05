@@ -8,7 +8,7 @@ $script:bundleHash='@NIO_BUNDLE_SHA@'
 $script:payload=@{
 @NIO_PAYLOAD@
 }
-$script:names=@('index.html','manifest.webmanifest','icon-192.png','icon-512.png','sw.js','nio-server.js','nio-persona.md','nio-sync.js','nio-sync-client.js')
+$script:names=@('index.html','manifest.webmanifest','icon-192.png','icon-512.png','sw.js','nio-server.js','nio-persona.md','nio-sync.js','nio-sync-client.js','nio.ico')
 $script:legacyHash='b8d12b6e292220b02fa237fdd197aa603ba67e4f9e7702ef042dbc37f458ea7d'
 $script:utf8=[Text.UTF8Encoding]::new($false)
 $script:node=$null
@@ -251,6 +251,17 @@ function Open-Nio {
   else { Start-Process 'http://localhost:8770/' }
 }
 
+function Set-NioIcon {
+  # Festes NIO-Symbol neben dem Starter, unabhaengig von der aktiven Version (auch nach -Zurueck).
+  $record=$script:payload['nio.ico']
+  if (-not $record) { return $null }
+  $bytes=[Convert]::FromBase64String($record.data)
+  if ((Hash-Bytes $bytes) -cne $record.sha256) { throw 'Paketdatei ist beschaedigt: nio.ico' }
+  $ico=Join-Path $script:root 'nio.ico'
+  if (-not [IO.File]::Exists($ico) -or (Hash-Bytes ([IO.File]::ReadAllBytes($ico))) -cne $record.sha256) { Write-Atomic $ico $bytes }
+  return $ico
+}
+
 function Set-Link([string]$file,[string]$launcher,[switch]$background) {
   $temp=Join-Path ([IO.Path]::GetDirectoryName($file)) ('.nio-'+[Guid]::NewGuid().ToString('N')+'.lnk')
   try {
@@ -261,6 +272,8 @@ function Set-Link([string]$file,[string]$launcher,[switch]$background) {
     if ($background) { $l.Arguments+=' -Hintergrund' }
     $l.WorkingDirectory=$script:root
     $l.Description='NIO lokal auf diesem Windows-PC starten'
+    $icon=Set-NioIcon
+    if ($icon) { $l.IconLocation=$icon+',0' }
     $l.Save()
     Write-Atomic $file ([IO.File]::ReadAllBytes($temp))
   } finally { if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) } }
